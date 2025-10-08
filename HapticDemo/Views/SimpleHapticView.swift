@@ -13,12 +13,15 @@ struct SimpleHapticView: View {
     var body: some View {
         VStack {
             Button {
-                counter += 1
+                self.counter += 1
             } label: {
-                Text("Tap to increase: \(counter)")
+                Text("Tap to increase: \(self.counter)")
             }
             .buttonStyle(.bordered)
-            .sensoryFeedback(.increase, trigger: counter)
+            .sensoryFeedback(.increase, trigger: self.counter)
+            // Haptics for weight or texture
+//            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: counter)
+//            .sensoryFeedback(.impact(flexibility: .heavy, intensity: 0.5), trigger: counter)
         }
     }
 }

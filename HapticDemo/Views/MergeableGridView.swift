@@ -26,23 +26,23 @@ struct MergeableGridView: View {
                     .bold()
                 
                 ZStack {
-                    gridBackground
+                    GridBackground()
                     
-                    ForEach(squares) { square in
-                        squareView(square)
+                    ForEach(self.squares) { square in
+                        self.squareView(square)
                     }
                 }
-                .frame(width: totalGridSize, height: totalGridSize)
+                .frame(width: self.totalGridSize, height: self.totalGridSize)
                 
                 Button("Reset Grid") {
-                    initializeGrid()
+                    self.initializeGrid()
                 }
                 .buttonStyle(.borderedProminent)
             }
         }
         .onAppear {
-            initializeGrid()
-            setupHaptics()
+            self.initializeGrid()
+            self.setupHaptics()
         }
     }
     
@@ -61,11 +61,11 @@ struct MergeableGridView: View {
     }
     
     private func squareView(_ square: Square) -> some View {
-        let isDragging = draggedSquare?.id == square.id
-        let offset = isDragging ? dragOffset : .zero
+        let isDragging = self.draggedSquare?.id == square.id
+        let offset = isDragging ? self.dragOffset : .zero
         
         return RoundedRectangle(cornerRadius: 12)
-            .fill(colorForValue(square.value))
+            .fill(self.colorForValue(square.value))
             .frame(width: 70, height: 70)
             .overlay(
                 Text("\(square.value)")
@@ -81,17 +81,17 @@ struct MergeableGridView: View {
             .gesture(
                 DragGesture()
                     .onChanged { value in
-                        if draggedSquare == nil {
-                            draggedSquare = square
-                            startContinuousHaptic()
+                        if self.draggedSquare == nil {
+                            self.draggedSquare = square
+                            self.startContinuousHaptic()
                         }
                         dragOffset = value.translation
                     }
                     .onEnded { value in
-                        handleDrop(square: square, translation: value.translation)
-                        stopContinuousHaptic()
-                        draggedSquare = nil
-                        dragOffset = .zero
+                        self.handleDrop(square: square, translation: value.translation)
+                        self.stopContinuousHaptic()
+                        self.draggedSquare = nil
+                        self.dragOffset = .zero
                     }
             )
             .animation(.spring(response: 0.3), value: isDragging)
@@ -103,26 +103,26 @@ struct MergeableGridView: View {
             y: square.position.y + translation.height
         )
         
-        if let targetSquare = squares.first(where: {
-            $0.id != square.id && distance(from: finalPosition, to: $0.position) < 70
+        if let targetSquare = self.squares.first(where: {
+            $0.id != square.id && self.distance(from: finalPosition, to: $0.position) < 70
         }) {
             // Check if merge is allowed (both squares must be less than 64)
             if square.value >= 64 || targetSquare.value >= 64 {
-                playErrorHaptic()
+                self.playErrorHaptic()
             } else {
-                mergeSquares(source: square, target: targetSquare)
+                self.mergeSquares(source: square, target: targetSquare)
             }
         }
     }
     
     private func mergeSquares(source: Square, target: Square) {
-        playSuccessHaptic()
+        self.playSuccessHaptic()
         
         withAnimation(.spring(response: 0.4)) {
-            squares.removeAll { $0.id == source.id }
+            self.squares.removeAll { $0.id == source.id }
             
-            if let index = squares.firstIndex(where: { $0.id == target.id }) {
-                squares[index].value += source.value
+            if let index = self.squares.firstIndex(where: { $0.id == target.id }) {
+                self.squares[index].value += source.value
             }
         }
     }
@@ -136,7 +136,8 @@ struct MergeableGridView: View {
     }
     
     private func initializeGrid() {
-        squares = []
+        self.squares = []
+        
         let values = [2, 4, 8, 16, 32, 64, 8, 16, 2, 4, 8, 16]
         var index = 0
         
@@ -146,7 +147,7 @@ struct MergeableGridView: View {
                     let x = CGFloat(col) * (70 + 10) + 70 / 2
                     let y = CGFloat(row) * (70 + 10) + 70 / 2
                     
-                    squares.append(Square(
+                    self.squares.append(Square(
                         value: values[index],
                         position: CGPoint(x: x, y: y)
                     ))
@@ -172,8 +173,8 @@ struct MergeableGridView: View {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         
         do {
-            hapticEngine = try CHHapticEngine()
-            try hapticEngine?.start()
+            self.hapticEngine = try CHHapticEngine()
+            try self.hapticEngine?.start()
         } catch {
             print("Haptic engine error: \(error)")
         }
@@ -181,7 +182,7 @@ struct MergeableGridView: View {
     
     private func startContinuousHaptic() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
-              let engine = hapticEngine else { return }
+              let engine = self.hapticEngine else { return }
         
         do {
             let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.3)
@@ -198,7 +199,7 @@ struct MergeableGridView: View {
             let player = try engine.makeAdvancedPlayer(with: pattern)
             
             try player.start(atTime: CHHapticTimeImmediate)
-            continuousPlayer = player
+            self.continuousPlayer = player
         } catch {
             print("Failed to start continuous haptic: \(error)")
         }
@@ -206,8 +207,8 @@ struct MergeableGridView: View {
     
     private func stopContinuousHaptic() {
         do {
-            try continuousPlayer?.stop(atTime: CHHapticTimeImmediate)
-            continuousPlayer = nil
+            try self.continuousPlayer?.stop(atTime: CHHapticTimeImmediate)
+            self.continuousPlayer = nil
         } catch {
             print("Failed to stop continuous haptic: \(error)")
         }
@@ -215,7 +216,7 @@ struct MergeableGridView: View {
     
     private func playSuccessHaptic() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
-              let engine = hapticEngine else { return }
+              let engine = self.hapticEngine else { return }
         
         do {
             let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.8)
@@ -237,7 +238,7 @@ struct MergeableGridView: View {
     
     private func playErrorHaptic() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
-              let engine = hapticEngine else { return }
+              let engine = self.hapticEngine else { return }
         
         do {
             // Create a sharp "error" pattern with multiple quick taps
